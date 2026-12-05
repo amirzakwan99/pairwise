@@ -18,6 +18,35 @@ Use Node 22.12+ within the 22.x line, PHP 8.3+ on a 64-bit runtime, and MySQL 8+
 
 Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, **pdo_mysql**, Session, Tokenizer, XML; ZIP supports Composer archive installation. Tests using SQLite additionally need **pdo_sqlite** and **sqlite3**, and PHPUnit needs XMLWriter. Check `php -m` and `composer check-platform-reqs`; enable missing extensions in the active `php.ini`. Tailwind 4 uses `@tailwindcss/vite` and `@import "tailwindcss"`, matching its [official Vite setup](https://tailwindcss.com/docs/installation/using-vite). Runtime requirements were checked against [Laravel deployment](https://laravel.com/docs/12.x/deployment) and [Vite](https://vite.dev/guide/).
 
+## Deploy on Umbrel with Docker
+
+The Compose stack serves React and Laravel together on port `8877` and stores accounts, groups and expenses in the `mysql-data` named volume. The app applies pending database migrations on startup and starts with an empty database on a fresh install.
+
+1. Install **Portainer** from the Umbrel App Store and open its local Docker environment. [Umbrel custom container guide](https://umbrel.com/support/apps/running-custom-docker-containers)
+2. In Portainer, choose **Stacks → Add stack → Git repository**. Name the stack `pairwise`, select a Git branch that contains these Docker files, and set **Compose path** to `compose.yaml`. Portainer builds the app from that checkout. [Portainer stack guide](https://docs.portainer.io/user/docker/stacks/add#option-3-git-repository)
+3. Copy the root `.env.example` to `.env` and fill in the secrets below. In the stack's environment variables section, load the `.env` file or enter the values individually. If you use the NAS IP instead of `umbrel.local`, put that IP in both `APP_URL` and `SANCTUM_STATEFUL_DOMAINS`. If `8877` is already in use, change the port in all three settings.
+4. Click **Deploy the stack**. Once `db` and `app` are healthy, open `http://umbrel.local:8877` (or your configured URL) and use Pairwise's **Register** screen to create your account. `/api/health` on the same origin should return `{"data":{"status":"ok"}}`.
+
+Generate the three secrets once on a machine with OpenSSL, then copy each output into the matching environment variable:
+
+```sh
+printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)"
+printf 'DB_PASSWORD=%s\n' "$(openssl rand -hex 32)"
+printf 'DB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 32)"
+```
+
+On Windows, you can run those commands in Git Bash if it has OpenSSL. Keep the `.env` file private and keep the same key and database credentials on redeploy. MySQL uses the password variables when it first initializes the volume. Back up the MySQL database and the environment settings before redeploying or removing Portainer. Portainer manages the stack and its named volume, and Pairwise opens directly at its own URL.
+
+To run the stack directly on any Docker Compose host, set up the root `.env` the same way and run these commands from the checkout. For a test on your own computer, set `APP_URL=http://localhost:8877` and `SANCTUM_STATEFUL_DOMAINS=localhost:8877`.
+
+```sh
+docker compose up -d --build --wait
+docker compose ps
+docker compose logs app db
+```
+
+The default URL uses HTTP for local network access. If you already have an HTTPS reverse proxy, set `APP_URL` to its HTTPS origin, `SANCTUM_STATEFUL_DOMAINS` to its hostname and port (omit the default `443`), and `SESSION_SECURE_COOKIE=true`.
+
 ## Local installation
 
 Create a dedicated MySQL database and user; do not point tests at a database with valuable data:
