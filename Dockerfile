@@ -5,8 +5,10 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM php:8.3-apache-bookworm AS php-base
-RUN docker-php-ext-install pdo_mysql \
+FROM php:8.6-apache-bookworm AS php-base
+RUN apt-get update && apt-get install -y --no-install-recommends libonig-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-install -j"$(nproc)" mbstring pdo_mysql \
     && a2enmod rewrite headers \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 

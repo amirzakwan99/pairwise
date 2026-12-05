@@ -6,9 +6,9 @@ A Laravel API and React app for personal groups, built from the MVP specificatio
 
 | Component | Verified version |
 | --- | --- |
-| PHP / Composer | 64-bit PHP 8.3.21 / Composer 2.10.2 |
+| PHP / Composer | 64-bit PHP 8.6.0 in Docker / Composer 2 |
 | Database | MySQL 8.0.30 |
-| Backend | Laravel 12.69.3, Sanctum 4.3.3, PHPUnit 11.5.56 |
+| Backend | Laravel 13.45.0, Sanctum 4.5.0, PHPUnit 12.5.47 |
 | Node / npm | Node 22.23.3 / npm 10.9.9 |
 | Frontend | React 19.3.0, React Router 7.18.4, TypeScript 5.9.3 |
 | Build / CSS | Vite 7.3.6, React Vite plugin 5.2.0, Tailwind + Vite plugin 4.3.3 |
@@ -16,11 +16,11 @@ A Laravel API and React app for personal groups, built from the MVP specificatio
 
 Use Node 22.12+ within the 22.x line, PHP 8.3+ on a 64-bit runtime, and MySQL 8+. Node 21 installed originally in this workspace does not satisfy the selected Vite/plugin engines. The selected package engines and peer dependencies were checked, together with Composer platform requirements, MySQL migrations and frontend build. Exact resolved dependencies are committed in `backend/composer.lock` and `frontend/package-lock.json`. Use **composer install** and **npm ci**, never independently upgrade packages as part of setup.
 
-Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, **pdo_mysql**, Session, Tokenizer, XML; ZIP supports Composer archive installation. Tests using SQLite additionally need **pdo_sqlite** and **sqlite3**, and PHPUnit needs XMLWriter. Check `php -m` and `composer check-platform-reqs`; enable missing extensions in the active `php.ini`. Tailwind 4 uses `@tailwindcss/vite` and `@import "tailwindcss"`, matching its [official Vite setup](https://tailwindcss.com/docs/installation/using-vite). Runtime requirements were checked against [Laravel deployment](https://laravel.com/docs/12.x/deployment) and [Vite](https://vite.dev/guide/).
+Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, **pdo_mysql**, Session, Tokenizer, XML; ZIP supports Composer archive installation. Tests using SQLite additionally need **pdo_sqlite** and **sqlite3**, and PHPUnit needs XMLWriter. Check `php -m` and `composer check-platform-reqs`; enable missing extensions in the active `php.ini`. Tailwind 4 uses `@tailwindcss/vite` and `@import "tailwindcss"`, matching its [official Vite setup](https://tailwindcss.com/docs/installation/using-vite). Runtime requirements were checked against [Laravel deployment](https://laravel.com/docs/13.x/deployment) and [Vite](https://vite.dev/guide/).
 
 ## Deploy on Umbrel with Docker
 
-The Compose stack serves React and Laravel together on port `8877` and stores accounts, groups and expenses in the `mysql-data` named volume. The app applies pending database migrations on startup and starts with an empty database on a fresh install.
+The Compose stack serves React and Laravel together on port `8877` using PHP 8.6 with Apache. It stores accounts, groups and expenses in the `mysql-data` named volume. The app applies pending database migrations on startup and starts with an empty database on a fresh install.
 
 1. Install **Portainer** from the Umbrel App Store and open its local Docker environment. [Umbrel custom container guide](https://umbrel.com/support/apps/running-custom-docker-containers)
 2. In Portainer, choose **Stacks → Add stack → Git repository**. Name the stack `pairwise`, select a Git branch that contains these Docker files, and set **Compose path** to `compose.yaml`. Portainer builds the app from that checkout. [Portainer stack guide](https://docs.portainer.io/user/docker/stacks/add#option-3-git-repository)
@@ -90,7 +90,7 @@ Open **http://127.0.0.1:5173**. Vite proxies `/api` and `/sanctum` to Laravel. `
 
 `backend/.env.example` defaults to MySQL on port 3306, session/cache storage in MySQL, and development domains on 127.0.0.1. Set the database credentials before migrations. Never commit `.env` or change `APP_KEY` for an existing deployment.
 
-Authentication uses [Sanctum stateful SPA sessions](https://laravel.com/docs/12.x/sanctum). The API client fetches `/sanctum/csrf-cookie` before writes, sends credentials and the decoded `X-XSRF-TOKEN` header, and never stores tokens in localStorage. Keep CSRF protection enabled. Set `SANCTUM_STATEFUL_DOMAINS` to browser hosts, including development ports but without schemes; `FRONTEND_URL` includes the scheme. Cookies are HttpOnly for the session and SameSite=Lax; XSRF-TOKEN is readable for the CSRF header. The app provides feedback for expired sessions, CSRF errors, validation errors and throttling.
+Authentication uses [Sanctum stateful SPA sessions](https://laravel.com/docs/13.x/sanctum). The API client fetches `/sanctum/csrf-cookie` before writes, sends credentials and the decoded `X-XSRF-TOKEN` header, and never stores tokens in localStorage. Keep CSRF protection enabled. Set `SANCTUM_STATEFUL_DOMAINS` to browser hosts, including development ports but without schemes; `FRONTEND_URL` includes the scheme. Cookies are HttpOnly for the session and SameSite=Lax; XSRF-TOKEN is readable for the CSRF header. The app provides feedback for expired sessions, CSRF errors, validation errors and throttling.
 
 ### This Windows workspace
 
