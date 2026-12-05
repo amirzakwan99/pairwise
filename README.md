@@ -22,10 +22,9 @@ Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, Ope
 
 The Compose stack serves React and Laravel together on port `8877` using PHP 8.6 with Apache. It stores accounts, groups and expenses in the `mysql-data` named volume. The app applies pending database migrations on startup and starts with an empty database on a fresh install.
 
-1. Install **Portainer** from the Umbrel App Store and open its local Docker environment. [Umbrel custom container guide](https://umbrel.com/support/apps/running-custom-docker-containers)
-2. In Portainer, choose **Stacks → Add stack → Git repository**. Name the stack `pairwise`, select a Git branch that contains these Docker files, and set **Compose path** to `compose.yaml`. Portainer builds the app from that checkout. [Portainer stack guide](https://docs.portainer.io/user/docker/stacks/add#option-3-git-repository)
-3. Copy the root `.env.example` to `.env` and fill in the secrets below. In the stack's environment variables section, load the `.env` file or enter the values individually. If you use the NAS IP instead of `umbrel.local`, put that IP in both `APP_URL` and `SANCTUM_STATEFUL_DOMAINS`. If `8877` is already in use, change the port in all three settings.
-4. Click **Deploy the stack**. Once `db` and `app` are healthy, open `http://umbrel.local:8877` (or your configured URL) and use Pairwise's **Register** screen to create your account. `/api/health` on the same origin should return `{"data":{"status":"ok"}}`.
+### Prepare your environment
+
+Copy the root `.env.example` to a private `.env` file. If you use the NAS IP instead of `umbrel.local`, update both `APP_URL` and `SANCTUM_STATEFUL_DOMAINS`. If `8877` is in use, change `PAIRWISE_PORT` and the port in both of those settings.
 
 Generate the three secrets once on a machine with OpenSSL, then copy each output into the matching environment variable:
 
@@ -35,7 +34,27 @@ printf 'DB_PASSWORD=%s\n' "$(openssl rand -hex 32)"
 printf 'DB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 32)"
 ```
 
-On Windows, you can run those commands in Git Bash if it has OpenSSL. Keep the `.env` file private and keep the same key and database credentials on redeploy. MySQL uses the password variables when it first initializes the volume. Back up the MySQL database and the environment settings before redeploying or removing Portainer. Portainer manages the stack and its named volume, and Pairwise opens directly at its own URL.
+On Windows, you can run those commands in Git Bash if it has OpenSSL. Keep the same app key and database credentials on redeploy. MySQL uses the password variables when it first initializes the volume.
+
+### Option 1 — Arcane
+
+1. Install **Arcane** from the Umbrel App Store and open its local Docker environment. [Arcane on the Umbrel App Store](https://apps.umbrel.com/app/arcane)
+2. Add your Pairwise repository under **Git Syncs → Git Repositories**. Under **Projects**, open the **Create Project** dropdown and choose **From Git Repo**. Use a **Pull** sync named `pairwise`, select your repository and branch, and set **Compose File Path** to `compose.yaml`. Enable **Sync Files** so Arcane gets the `Dockerfile`, `backend/`, `frontend/`, and `deploy/docker/` needed to build the app. [Arcane Git Sync guide](https://getarcane.app/docs/docker/git-sync)
+3. Under **Environment Variables** in the sync form, load your private `.env` file or paste its `KEY=VALUE` lines. Save the sync, open the `pairwise` project, and choose **Build & Deploy**. For updates, sync from Git and rebuild the same project. [Arcane Projects guide](https://getarcane.app/docs/docker/projects)
+
+### Option 2 — Portainer
+
+1. Install **Portainer** from the Umbrel App Store and open its local Docker environment. [Umbrel custom container guide](https://umbrel.com/support/apps/running-custom-docker-containers)
+2. Choose **Stacks → Add stack → Git repository**. Name the stack `pairwise`, select your Pairwise repository and branch, and set **Compose path** to `compose.yaml`. Portainer builds the app from the repository checkout. [Portainer stack guide](https://docs.portainer.io/user/docker/stacks/add#option-3-git-repository)
+3. In the stack's **Environment variables** section, load your private `.env` file or enter the values individually. Choose **Deploy the stack**.
+
+### Open Pairwise
+
+Once `db` and `app` are healthy, open `http://umbrel.local:8877` or your configured URL. For a fresh install, create an account on the **Register** screen. `/api/health` on the same origin should return `{"data":{"status":"ok"}}`.
+
+The Umbrel packages for Arcane and Portainer each use their own Docker engine and data directory. To switch between them, export the MySQL database and save your environment settings. Stop the old Pairwise deployment to free its port, deploy with the same `APP_KEY`, and restore the database into the new MySQL service. [Umbrel Arcane configuration](https://github.com/getumbrel/umbrel-apps/blob/master/arcane/docker-compose.yml) · [Umbrel Portainer configuration](https://github.com/getumbrel/umbrel-apps/blob/master/portainer/docker-compose.yml)
+
+### Docker Compose CLI
 
 To run the stack directly on any Docker Compose host, set up the root `.env` the same way and run these commands from the checkout. For a test on your own computer, set `APP_URL=http://localhost:8877` and `SANCTUM_STATEFUL_DOMAINS=localhost:8877`.
 
